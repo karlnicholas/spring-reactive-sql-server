@@ -14,7 +14,7 @@ import io.r2dbc.spi.Readable;
  * {@code spring.r2dbc.url}. This class does not use Spring Data repositories.
  *
  * <p>Inserts and updates read the identity with {@code OUTPUT INSERTED}.
- * {@code Statement.returnGeneratedValues} throws on {@code r2dbc-mssql} 1.0.1.
+ * {@code Statement.returnGeneratedValues} throws on {@code r2dbc-mssql}.
  */
 @Repository
 public class DemoReactiveRepository {

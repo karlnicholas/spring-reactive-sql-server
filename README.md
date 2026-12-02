@@ -2,7 +2,7 @@
 
 A Spring Boot demonstration of a reactive REST API on Microsoft SQL Server, and a working example of the [mssqllib](http://www.mssqllib.org) R2DBC driver.
 
-[mssqllib](http://www.mssqllib.org) is a public-domain R2DBC driver for SQL Server. It speaks TDS over JDK NIO sockets and Reactor. This project depends on [`org.mssqllib.r2dbc.mssql:r2dbc-mssql:1.0.1`](http://www.mssqllib.org). Installation, the current release, authentication, and the Spring Boot guide are on that site.
+[mssqllib](http://www.mssqllib.org) is a public-domain R2DBC driver for SQL Server. It speaks TDS over JDK NIO sockets and Reactor. This project depends on [`org.mssqllib.r2dbc.mssql:r2dbc-mssql:1.0.5`](http://www.mssqllib.org). Installation, the current release, authentication, and the Spring Boot guide are on that site.
 
 ## What the demo does
 
@@ -58,6 +58,12 @@ curl http://localhost:8080/demoreactive/1
 curl -X PUT http://localhost:8080/demoreactive/1 -H "Content-Type: application/json" -d "{\"note\":\"updated\"}"
 
 curl -i -X DELETE http://localhost:8080/demoreactive/1
+
+curl http://localhost:8080/diagnostics/db
+
+curl http://localhost:8080/diagnostics/pool
+
+curl http://localhost:8080/actuator/health
 ```
 
 `note` is required and may be at most 255 characters. An unknown id returns 404.

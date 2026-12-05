@@ -12,7 +12,7 @@ The HTTP stack is WebFlux. Queries go through `DatabaseClient` from `spring-boot
 
 ## Prerequisites
 
-- Java 21
+- Java 17
 - SQL Server listening on `localhost:1433`
 - A sysadmin connection for the one-time setup below (Windows authentication is typical)
 

@@ -4,15 +4,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
 /**
- * Hits the real local SQL Server from {@code application.properties}.
- * Flyway creates the table before the first request.
+ * End-to-end WebFlux + R2DBC integration test backed by the SQL Server 2025 Testcontainer
+ * from {@link TestcontainersConfiguration}. Flyway creates {@code dbo.demoreactive} before
+ * the first HTTP request.
+ *
+ * <p>Named {@code *IT} so default {@code mvn package} / {@code mvn test} stays free of Docker.
+ * Run with {@code mvn verify -Pit} or directly from IntelliJ.
  */
+@Import(TestcontainersConfiguration.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
-class SpringReactiveSqlServerApplicationTests {
+class SpringReactiveSqlServerIT {
 
 	@Autowired
 	private WebTestClient client;
@@ -86,8 +92,8 @@ class SpringReactiveSqlServerApplicationTests {
 			.expectStatus().isOk()
 			.expectBody()
 			.jsonPath("$.authMode").isEqualTo("SqlPassword")
-			.jsonPath("$.principal").isEqualTo("demoreactiveuser")
-			.jsonPath("$.databaseName").isEqualTo("demoreactive")
+			.jsonPath("$.principal").isNotEmpty()
+			.jsonPath("$.databaseName").isNotEmpty()
 			.jsonPath("$.spid").isNumber();
 
 		client.get()
@@ -97,6 +103,19 @@ class SpringReactiveSqlServerApplicationTests {
 			.expectBody()
 			.jsonPath("$.pooled").isEqualTo(true)
 			.jsonPath("$.maxAllocatedSize").isEqualTo(4);
+
+		client.get()
+			.uri("/diagnostics/performance")
+			.exchange()
+			.expectStatus().isOk()
+			.expectBody()
+			.jsonPath("$.enabled").isEqualTo(true)
+			.jsonPath("$.activities.STATEMENT_EXECUTE.count").isNumber();
+
+		client.get()
+			.uri("/actuator/metrics/r2dbc.mssql.statement.execute")
+			.exchange()
+			.expectStatus().isOk();
 	}
 
 }

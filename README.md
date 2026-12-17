@@ -13,8 +13,41 @@ The HTTP stack is WebFlux. Queries go through `DatabaseClient` from `spring-boot
 ## Prerequisites
 
 - Java 17
-- SQL Server listening on `localhost:1433`
-- A sysadmin connection for the one-time setup below (Windows authentication is typical)
+- Docker Desktop (recommended — zero setup via `mvnw spring-boot:test-run` and `mvnw verify -Pit`, which automatically start `mcr.microsoft.com/mssql/server:2025-latest` via Testcontainers), **or** a standalone SQL Server listening on `localhost:1433` for `mvnw spring-boot:run`
+
+## Run with Docker (zero setup — recommended)
+
+With Docker Desktop running, start the application backed by an automatic SQL Server 2025 Testcontainer:
+
+```text
+mvnw spring-boot:test-run
+```
+
+On Windows:
+
+```text
+mvnw.cmd spring-boot:test-run
+```
+
+Or run `TestSpringReactiveSqlServerApplication` directly from IntelliJ. Stopping the process automatically stops and removes the Docker container.
+
+## Build & integration tests
+
+`mvnw package` (and `mvnw test`) compiles and packages the application **without** starting Docker or requiring a running SQL Server.
+
+To run the Testcontainers integration suite (`SpringReactiveSqlServerIT`) with Docker Desktop running:
+
+```text
+mvnw verify -Pit
+```
+
+On Windows:
+
+```text
+mvnw.cmd verify -Pit
+```
+
+## Run against a standalone SQL Server
 
 The demo login is local only:
 
@@ -63,14 +96,14 @@ curl http://localhost:8080/diagnostics/db
 
 curl http://localhost:8080/diagnostics/pool
 
+curl http://localhost:8080/diagnostics/performance
+
 curl http://localhost:8080/actuator/health
+
+curl http://localhost:8080/actuator/metrics/r2dbc.mssql.statement.execute
 ```
 
 `note` is required and may be at most 255 characters. An unknown id returns 404.
-
-## Tests
-
-`mvnw test` starts the application against the same local SQL Server and walks create, read, update, and delete. The database from the previous section has to exist first.
 
 ## The driver in this project
 
@@ -89,5 +122,17 @@ Keep `io.r2dbc:r2dbc-mssql` off this classpath. Both jars register an `io.r2dbc.
 `note` is `VARCHAR(255)`. With the driver's default `materializeLobs=false`, `row.get("note", String.class)` reads that bounded string.
 
 `reactor-core` is excluded from the driver dependency so Spring Boot's Reactor version is the one on the classpath. The pom also declares `io.r2dbc:r2dbc-pool`, which `spring.r2dbc.pool.*` requires, and `spring-boot-starter-webflux`, so Boot starts the reactive server.
+
+## Performance observability
+
+`R2dbcPerformanceConfiguration` registers `R2dbcPerformanceMonitor` on `TdsLibOptions.PERFORMANCE_LOG_CALLBACK` (added in `r2dbc-mssql` `1.0.9`, modeled on Microsoft JDBC's `PerformanceLogCallback` with zero external observability dependencies in the driver). Each completed driver activity (`CONNECTION`, `PRELOGIN`, `TLS_HANDSHAKE`, `LOGIN`, `STATEMENT_REQUEST_BUILD`, `STATEMENT_FIRST_SERVER_RESPONSE`, `STATEMENT_EXECUTE`) is recorded as a Micrometer timer (`r2dbc.mssql.*`) exposed at `/actuator/metrics/r2dbc.mssql.*`, `/actuator/prometheus`, and summarized at `/diagnostics/performance`.
+
+To graph `r2dbc_mssql_*` metrics locally in Prometheus while the app is running:
+
+```powershell
+docker run --rm -p 9090:9090 -v "${PWD}\prometheus.yml:/etc/prometheus/prometheus.yml" prom/prometheus
+```
+
+Then open `http://localhost:9090` (**Graph** tab) and query e.g. `r2dbc_mssql_statement_execute_seconds_max` or `r2dbc_mssql_statement_first_server_response_seconds_sum / r2dbc_mssql_statement_first_server_response_seconds_count`.
 
 More Spring Boot wiring, including Microsoft Entra login, is in the [mssqllib Spring Boot guide](http://www.mssqllib.org/spring.html).

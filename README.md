@@ -125,7 +125,7 @@ Keep `io.r2dbc:r2dbc-mssql` off this classpath. Both jars register an `io.r2dbc.
 
 ## Performance observability
 
-`R2dbcPerformanceConfiguration` registers `R2dbcPerformanceMonitor` on `TdsLibOptions.PERFORMANCE_LOG_CALLBACK` (added in `r2dbc-mssql` `1.0.9`, modeled on Microsoft JDBC's `PerformanceLogCallback` with zero external observability dependencies in the driver). Each completed driver activity (`CONNECTION`, `PRELOGIN`, `TLS_HANDSHAKE`, `LOGIN`, `STATEMENT_REQUEST_BUILD`, `STATEMENT_FIRST_SERVER_RESPONSE`, `STATEMENT_EXECUTE`) is recorded as a Micrometer timer (`r2dbc.mssql.*`) exposed at `/actuator/metrics/r2dbc.mssql.*`, `/actuator/prometheus`, and summarized at `/diagnostics/performance`.
+`R2dbcPerformanceConfiguration` registers `R2dbcPerformanceMonitor` on `TdsLibOptions.PERFORMANCE_LOG_CALLBACK` (added in `r2dbc-mssql` `1.0.9`, modeled on Microsoft JDBC's `PerformanceLogCallback` with zero external observability dependencies in the driver). Each driver activity (`CONNECTION`, `PRELOGIN`, `TLS_HANDSHAKE`, `LOGIN`, `STATEMENT_QUEUED`, `STATEMENT_REQUEST_BUILD`, `STATEMENT_FIRST_SERVER_RESPONSE`, `STATEMENT_EXECUTE`) is recorded as a Micrometer timer (`r2dbc.mssql.*`) exposed at `/actuator/metrics/r2dbc.mssql.*`, `/actuator/prometheus`, and summarized at `/diagnostics/performance`.
 
 To graph `r2dbc_mssql_*` metrics locally in Prometheus while the app is running:
 
